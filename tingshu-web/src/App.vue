@@ -32,15 +32,41 @@
 
     <!-- 桌面端顶栏 -->
     <header class="desktop-header">
-      <form class="header-search" role="search" @submit.prevent="goSearch">
-        <van-icon name="search" size="16" />
-        <input
-          v-model="keyword"
-          type="search"
-          placeholder="搜索专辑、主播"
-          aria-label="搜索专辑、主播"
-        />
-      </form>
+      <div class="header-search-wrap">
+        <form class="header-search" role="search" @submit.prevent="goSearch">
+          <van-icon name="search" size="16" />
+          <input
+            v-model="keyword"
+            type="search"
+            placeholder="搜索专辑、主播"
+            aria-label="搜索专辑、主播"
+            autocomplete="off"
+            aria-autocomplete="list"
+            :aria-expanded="suggests.length > 0 && showSuggest ? 'true' : 'false'"
+            @input="onHeaderInput"
+            @keydown.enter="onEnter"
+            @keydown.down.prevent="moveSuggest(1)"
+            @keydown.up.prevent="moveSuggest(-1)"
+            @keydown.esc="closeSuggest"
+            @blur="onBlur"
+          />
+        </form>
+        <div v-if="suggests.length && showSuggest" class="suggest-dropdown" role="listbox" aria-label="搜索建议">
+          <button
+            v-for="(item, index) in suggests"
+            :key="index"
+            type="button"
+            role="option"
+            class="suggest-option"
+            :class="{ active: index === activeIndex }"
+            :aria-selected="index === activeIndex"
+            @mousedown.prevent="pickSuggest(item)"
+          >
+            <van-icon name="search" size="14" />
+            <span>{{ item }}</span>
+          </button>
+        </div>
+      </div>
       <div class="header-right">
         <RouterLink v-if="!userStore.token" to="/login" class="header-signin">登录</RouterLink>
         <RouterLink v-else to="/my" class="header-user">
@@ -70,14 +96,21 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, watch, onBeforeUnmount } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useUserStore } from './stores/user.js'
+import { searchApi } from './api/search.js'
 
 const router = useRouter()
 const route = useRoute()
 const userStore = useUserStore()
 const keyword = ref('')
+const suggests = ref([])
+const showSuggest = ref(false)
+const activeIndex = ref(-1)
+let suggestVersion = 0
+let debounceTimer
+let blurTimer
 
 const navItems = [
   { path: '/index', label: '首页', icon: 'home-o' },
@@ -96,6 +129,84 @@ function goSearch() {
   if (!q) return
   router.push({ path: '/search', query: { keyword: q } })
 }
+
+function onHeaderInput(event) {
+  clearTimeout(debounceTimer)
+  clearTimeout(blurTimer)
+  showSuggest.value = true
+  activeIndex.value = -1
+  suggests.value = []
+  const version = ++suggestVersion
+  const raw = typeof event?.target?.value === 'string' ? event.target.value : keyword.value
+  const value = raw.trim()
+  if (!value) return
+  debounceTimer = setTimeout(async () => {
+    try {
+      const res = await searchApi.getSearchSuggestions(value)
+      if (version !== suggestVersion) return
+      const list = Array.isArray(res?.data) ? res.data.filter(item => typeof item === 'string') : []
+      suggests.value = list.slice(0, 8)
+    } catch {
+      if (version === suggestVersion) suggests.value = []
+    }
+  }, 300)
+}
+
+function pickSuggest(item) {
+  clearTimeout(debounceTimer)
+  clearTimeout(blurTimer)
+  suggestVersion++
+  activeIndex.value = -1
+  keyword.value = item
+  suggests.value = []
+  showSuggest.value = false
+  if (route.path === '/search') {
+    goSearch()
+    return
+  }
+  router.push({ path: '/search', query: { keyword: item } })
+}
+
+function moveSuggest(step) {
+  const total = suggests.value.length
+  if (!total) return
+  showSuggest.value = true
+  const next = activeIndex.value + step
+  activeIndex.value = next < 0 ? total - 1 : (next >= total ? 0 : next)
+}
+
+function onEnter(event) {
+  if (activeIndex.value < 0) return
+  const item = suggests.value[activeIndex.value]
+  if (!item) return
+  event?.preventDefault()
+  pickSuggest(item)
+}
+
+function closeSuggest() {
+  activeIndex.value = -1
+  showSuggest.value = false
+}
+
+function onBlur() {
+  clearTimeout(blurTimer)
+  blurTimer = setTimeout(() => {
+    showSuggest.value = false
+  }, 120)
+}
+
+watch(() => route.fullPath, () => {
+  clearTimeout(debounceTimer)
+  suggestVersion++
+  showSuggest.value = false
+  suggests.value = []
+})
+
+onBeforeUnmount(() => {
+  clearTimeout(debounceTimer)
+  clearTimeout(blurTimer)
+  suggestVersion++
+})
 </script>
 
 <style scoped>
@@ -212,6 +323,10 @@ function goSearch() {
   }
 
   /* 顶栏搜索 */
+  .header-search-wrap {
+    position: relative;
+  }
+
   .header-search {
     display: flex;
     align-items: center;
@@ -242,6 +357,63 @@ function goSearch() {
 
   .header-search input::placeholder {
     color: var(--ink-4);
+  }
+
+  /* 搜索联想下拉 */
+  .suggest-dropdown {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+    z-index: 50;
+    padding: 4px;
+    border-radius: var(--r-md);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+    max-height: 320px;
+    overflow-y: auto;
+  }
+
+  .suggest-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 8px 10px;
+    border: 0;
+    background: transparent;
+    border-radius: var(--r-sm);
+    text-align: left;
+    font-size: 13px;
+    color: var(--ink-2);
+    cursor: pointer;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .suggest-option .van-icon {
+    flex-shrink: 0;
+    color: var(--ink-4);
+  }
+
+  .suggest-option span {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .suggest-option:hover,
+  .suggest-option.active {
+    background: var(--brand-soft);
+    color: var(--brand);
+  }
+
+  .suggest-option:hover .van-icon,
+  .suggest-option.active .van-icon {
+    color: var(--brand);
   }
 
   .header-right {
