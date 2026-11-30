@@ -18,7 +18,6 @@
         <module>service-account</module>
         <module>service-comment</module>
         <module>service-dispatch</module>
-        <module>service-live</module>
         <module>service-order</module>
         <module>service-payment</module>
         <module>service-user</module>

@@ -25,18 +25,14 @@ const _sfc_main = /* @__PURE__ */ common_vendor.defineComponent({
       },
       {
         index: 1,
-        path: "/pages/live/live"
-      },
-      {
-        index: 2,
         path: `/pages/player/player`
       },
       {
-        index: 3,
+        index: 2,
         path: "/pages/rank/rank"
       },
       {
-        index: 4,
+        index: 3,
         path: "/pages/my/my"
       }
     ]);
@@ -61,25 +57,22 @@ const _sfc_main = /* @__PURE__ */ common_vendor.defineComponent({
         a: common_vendor.n(currentIndex.value == 0 ? "gui-primary-color" : "gui-color-gray"),
         b: common_vendor.n(currentIndex.value == 0 ? "gui-primary-color" : "gui-color-gray"),
         c: common_vendor.o(($event) => navChange(0)),
-        d: common_vendor.n(currentIndex.value == 1 ? "gui-primary-color" : "gui-color-gray"),
-        e: common_vendor.n(currentIndex.value == 1 ? "gui-primary-color" : "gui-color-gray"),
-        f: common_vendor.o(($event) => navChange(1)),
-        g: common_vendor.n(currentIndex.value == 3 ? "gui-primary-color" : "gui-color-gray"),
-        h: common_vendor.n(currentIndex.value == 3 ? "gui-primary-color" : "gui-color-gray"),
-        i: common_vendor.o(($event) => navChange(3)),
-        j: common_vendor.n(currentIndex.value == 4 ? "gui-primary-color" : "gui-color-gray"),
-        k: common_vendor.n(currentIndex.value == 4 ? "gui-primary-color" : "gui-color-gray"),
-        l: common_vendor.o(($event) => navChange(4)),
+        g: common_vendor.n(currentIndex.value == 2 ? "gui-primary-color" : "gui-color-gray"),
+        h: common_vendor.n(currentIndex.value == 2 ? "gui-primary-color" : "gui-color-gray"),
+        i: common_vendor.o(($event) => navChange(2)),
+        j: common_vendor.n(currentIndex.value == 3 ? "gui-primary-color" : "gui-color-gray"),
+        k: common_vendor.n(currentIndex.value == 3 ? "gui-primary-color" : "gui-color-gray"),
+        l: common_vendor.o(($event) => navChange(3)),
         m: common_vendor.p({
           customClass: ["gui-footer"],
           direction: "row",
           wrap: false,
           alignItems: "center"
         }),
-        n: common_vendor.n(currentIndex.value == 2 ? "gui-primary-color" : "gui-color-gray"),
+        n: common_vendor.n(currentIndex.value == 1 ? "gui-primary-color" : "gui-color-gray"),
         o: common_vendor.n(common_vendor.unref(playerStore).playing ? "playing" : ""),
-        p: common_vendor.n(currentIndex.value == 2 ? "gui-primary-color" : "gui-color-gray"),
-        q: common_vendor.o(($event) => navChange(2))
+        p: common_vendor.n(currentIndex.value == 1 ? "gui-primary-color" : "gui-color-gray"),
+        q: common_vendor.o(($event) => navChange(1))
       };
     };
   }

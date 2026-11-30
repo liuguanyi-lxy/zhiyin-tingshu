@@ -135,12 +135,6 @@ const _sfc_main = /* @__PURE__ */ common_vendor.defineComponent({
     common_vendor.onLoad(async () => {
       console.log(1);
     });
-    const getLiveRoom = async () => {
-      common_vendor.index.showToast({
-        title: "请在H5演示此功能",
-        icon: "none"
-      });
-    };
     return (_ctx, _cache) => {
       return common_vendor.e({
         a: common_vendor.o(($event) => handleGoToOtherPage("/pages/setting/setting")),
@@ -157,7 +151,6 @@ const _sfc_main = /* @__PURE__ */ common_vendor.defineComponent({
       } : {}, {
         f: common_vendor.o(($event) => handleGoToOtherPage("/pages/updateInfo/updateInfo")),
         g: common_vendor.o(($event) => handleGoToOtherPage("/pages/myWork/myWork")),
-        h: common_vendor.o(getLiveRoom),
         i: common_vendor.o(($event) => handleGoToOtherPage("")),
         j: common_vendor.o(($event) => handleGoToOtherPage("/pages/wallet/wallet")),
         k: common_vendor.o(($event) => handleGoToOtherPage("/pages/order/order")),

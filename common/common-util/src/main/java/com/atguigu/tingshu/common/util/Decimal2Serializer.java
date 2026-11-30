@@ -9,17 +9,19 @@ import java.io.IOException;
 import java.math.BigDecimal;
 
 /**
- * @description 小数保留2位返回给前端序列化器
+ * 将数值按 HALF_UP 规则保留两位小数，并以 JSON 字符串形式输出的 Jackson 序列化器。
  */
 public class Decimal2Serializer extends JsonSerializer<Object> {
 
     /**
-     * 将返回的BigDecimal保留两位小数，再返回给前端
-     * @param value
-     * @param jsonGenerator
-     * @param serializerProvider
-     * @throws IOException
-     * @throws JsonProcessingException
+     * 将待序列化的非空值转换为 BigDecimal，保留两位小数后写入 JSON 字符串。
+     * 例如，数值 12.345 会被序列化为字符串 "12.35"。
+     *
+     * @param value 待序列化的值
+     * @param jsonGenerator 用于写出 JSON 内容的生成器
+     * @param serializerProvider Jackson 序列化上下文
+     * @throws IOException 写出 JSON 内容时发生 I/O 错误
+     * @throws JsonProcessingException 生成 JSON 内容时发生错误
      */
     @Override
     public void serialize(Object value, JsonGenerator jsonGenerator, SerializerProvider serializerProvider) throws IOException, JsonProcessingException {

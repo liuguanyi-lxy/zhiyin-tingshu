@@ -7839,33 +7839,9 @@ const pages = [
     }
   },
   {
-    path: "pages/live/live",
-    style: {
-      navigationBarTitleText: "直播"
-    }
-  },
-  {
     path: "pages/test/pay",
     style: {
       navigationBarTitleText: "支付测试"
-    }
-  },
-  {
-    path: "pages/livePush/livePush",
-    style: {
-      navigationBarTitleText: "直播推流"
-    }
-  },
-  {
-    path: "pages/livePlay/livePlay",
-    style: {
-      navigationBarTitleText: "直播播放"
-    }
-  },
-  {
-    path: "pages/creatLivePush/creatLivePush",
-    style: {
-      navigationBarTitleText: "创建直播间"
     }
   },
   {

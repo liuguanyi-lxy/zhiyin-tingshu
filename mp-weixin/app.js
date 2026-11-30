@@ -15,11 +15,7 @@ require("./custom/graceRequestConfig.js");
 require("./Grace6/js/md5.js");
 if (!Math) {
   "./pages/index/index.js";
-  "./pages/live/live.js";
   "./pages/test/pay.js";
-  "./pages/livePush/livePush.js";
-  "./pages/livePlay/livePlay.js";
-  "./pages/creatLivePush/creatLivePush.js";
   "./pages/player/player.js";
   "./pages/rank/rank.js";
   "./pages/my/my.js";

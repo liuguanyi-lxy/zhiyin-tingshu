@@ -10,29 +10,17 @@ import java.io.StringWriter;
 public class ExceptionUtil {
 
     /**
-     * 获取异常信息
+     * 获取异常堆栈信息
      * @param e  异常
-     * @return    返回异常信息
+     * @return    返回异常堆栈字符串
      */
-    public static String getErrorMessage(Exception e){
-        StringWriter sw = null;
-        PrintWriter pw = null;
-        try {
-            sw = new StringWriter();
-            pw = new PrintWriter(sw, true);
-            e.printStackTrace(pw);
-        }finally {
-            try {
-                if(pw != null) {
-                    pw.close();
-                }
-                if(sw != null) {
-                    sw.close();
-                }
-            } catch (Exception e1) {
-                e1.printStackTrace();
-            }
-        }
+    public static String getErrorMessage(Exception e) {
+        // StringWriter / PrintWriter 都是内存流，close() 是空实现，不会占用系统资源，
+        // 因此无需 try-finally 关闭，也不会抛异常
+        StringWriter sw = new StringWriter();
+        PrintWriter pw = new PrintWriter(sw);
+        e.printStackTrace(pw);
+        pw.flush();
         return sw.toString();
     }
 }

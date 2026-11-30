@@ -1,11 +1,7 @@
 {
   "pages": [
     "pages/index/index",
-    "pages/live/live",
     "pages/test/pay",
-    "pages/livePush/livePush",
-    "pages/livePlay/livePlay",
-    "pages/creatLivePush/creatLivePush",
     "pages/player/player",
     "pages/rank/rank",
     "pages/my/my",

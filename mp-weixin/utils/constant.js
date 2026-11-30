@@ -46,16 +46,6 @@ const UPLOAD_URL = {
   IMAGE: `${config_confjg.BASE_UPLOAD_URL}/api/album/fileUpload`,
   TRACK: `${config_confjg.BASE_UPLOAD_URL}/api/album/trackInfo/uploadTrack`
 };
-var ChatMessageType = /* @__PURE__ */ ((ChatMessageType2) => {
-  ChatMessageType2["HEART_BEAT"] = "0";
-  ChatMessageType2["PUBLIC_MSG"] = "1";
-  ChatMessageType2["JOIN_CHAT"] = "2";
-  ChatMessageType2["CLOSE_SOCKET"] = "3";
-  ChatMessageType2["ONLINE_NUM"] = "4";
-  ChatMessageType2["TOKEN_INVALID"] = "-1";
-  return ChatMessageType2;
-})(ChatMessageType || {});
-exports.ChatMessageType = ChatMessageType;
 exports.ORDER_STATUS_MAP = ORDER_STATUS_MAP;
 exports.PAYMENT_ITEM_TYPE_MAP = PAYMENT_ITEM_TYPE_MAP;
 exports.PAY_TYPE = PAY_TYPE;

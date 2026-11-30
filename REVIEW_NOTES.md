@@ -53,7 +53,6 @@
 1. `RabbitService` 先 `convertAndSend` 再写 Redis（顺序反了，confirm 极快时回调读不到）；returns 回调从 Redis 反序列化的对象 retryCount 恒为 0，重试计数不生效。
 2. `SignHelper.signKey` 硬编码 `"REDACTED"`，建议挪到 Nacos 配置。
 3. 消费异常无 basicNack/死信队列，消息 unacked 挂起；`SearchReceiver` 的 `@Retryable` 无效。
-4. `service-live` 空壳；fastjson 1.2.29 有已知漏洞，建议换 fastjson2 或 jackson。
 5. `AlbumInfoServiceImpl.removeAlbumInfo`/`updateAlbumInfo` 多表操作未加事务。
 
 ## 补充：单元测试补齐（2026-09-28）
