@@ -552,18 +552,15 @@ public class OrderInfoServiceImpl extends ServiceImpl<OrderInfoMapper, OrderInfo
         //返回的记录订单详细信息的orderInfoVo对象设置流水号
         orderInfoVo.setTradeNo(value);
 
-        //为了防止订单数据被截取篡改金额，则使用MD5加密对订单详细对象进行加密跟订单详细对象明文数据一起传输
-        //对orderInfoVo对象进行MD5加密
+        // 为防止订单明细在客户端被篡改，生成签名并与订单数据一同返回。
         //先将orderInfoVo对象转换成JSON字符串
         String jsonString = JSON.toJSONString(orderInfoVo);
         log.info("加密前的订单信息：" + jsonString);
         //对JSON字符串转换成Map集合
         Map<String, Object> map = JSON.parseObject(jsonString, Map.class);
-        //使用MD5加密
+        //生成订单数据的 HMAC-SHA-256 签名
         String sign = SignHelper.getSign(map);
-        log.info("加密后的标签：" + sign);
-        //将加密后的sign设置到orderInfoVo对象中，与明文数据一起传输，用户接收端处理订单时，将明文数据加密后与sign进行比较
-        //相同则说明没有被篡改，不相同则说明明文数据被篡改
+        // 客户端回传签名，提交订单时由服务端重新计算并验签。
         orderInfoVo.setSign(sign);
         return orderInfoVo;
     }
