@@ -11,6 +11,7 @@ import com.atguigu.tingshu.common.util.AuthContextHolder;
 import com.atguigu.tingshu.model.user.UserInfo;
 import com.atguigu.tingshu.user.service.UserInfoService;
 import com.atguigu.tingshu.user.sms.SmsCodeService;
+import com.atguigu.tingshu.user.util.PasswordHashUtil;
 import com.atguigu.tingshu.vo.user.UserInfoVo;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import io.swagger.v3.oas.annotations.Operation;
@@ -179,7 +180,7 @@ public class WxLoginApiController {
 
     /**
      * H5 手机号+密码登录（多端登录体系：小程序微信登录 / H5 密码登录，共用 token 体系与 user 表）。
-     * 密码使用 MD5 摘要存储（项目既有约定；生产环境建议 BCrypt，已记录到面试话术）。
+     * 新密码使用 BCrypt；旧 MD5 密码在首次成功登录时自动升级。
      */
     @Operation(summary = "H5 手机号密码登录")
     @PostMapping("/phoneLogin")
@@ -193,8 +194,28 @@ public class WxLoginApiController {
         if (userInfo == null) {
             return Result.fail().message("账号不存在，请先注册");
         }
-        if (!MD5.encrypt(password).equals(userInfo.getPassword())) {
+        String storedPassword = userInfo.getPassword();
+        if (!PasswordHashUtil.matches(password, storedPassword)) {
             return Result.fail().message("密码错误");
+        }
+        if (PasswordHashUtil.isLegacyMd5Hash(storedPassword)) {
+            String upgradedPassword = PasswordHashUtil.encode(password);
+            boolean upgraded = userInfoService.lambdaUpdate()
+                    .eq(UserInfo::getId, userInfo.getId())
+                    .eq(UserInfo::getPassword, storedPassword)
+                    .set(UserInfo::getPassword, upgradedPassword)
+                    .update();
+            if (upgraded) {
+                userInfo.setPassword(upgradedPassword);
+            } else {
+                // Another concurrent login may already have upgraded the hash; verify the current record.
+                UserInfo refreshedUser = userInfoService.getById(userInfo.getId());
+                if (refreshedUser == null
+                        || !PasswordHashUtil.matches(password, refreshedUser.getPassword())) {
+                    return Result.fail().message("密码错误");
+                }
+                userInfo = refreshedUser;
+            }
         }
         String token = UUID.randomUUID().toString().replaceAll("-","");
         redisTemplate.opsForValue().set(token, userInfo, 30, TimeUnit.MINUTES);

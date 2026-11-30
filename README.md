@@ -1,4 +1,4 @@
-# 知音听书 —— 分布式听书平台（微信小程序）
+# 知音听书 —— 分布式听书平台（H5 + 微信小程序）
 
 [![CI](https://github.com/liuguanyi-lxy/zhiyin-tingshu/actions/workflows/ci.yml/badge.svg)](https://github.com/liuguanyi-lxy/zhiyin-tingshu/actions/workflows/ci.yml)
 ![Java](https://img.shields.io/badge/Java-17-orange)
@@ -6,7 +6,7 @@
 ![Spring Cloud Alibaba](https://img.shields.io/badge/Spring%20Cloud%20Alibaba-2021.x-6DB33F)
 ![Tests](https://img.shields.io/badge/unit%20tests-201%20passed-brightgreen)
 
-> 前后端分离的听书类微服务项目。后端基于 Spring Cloud Alibaba 微服务架构，前端为 uni-app 微信小程序。
+> 前后端分离的听书类微服务项目。后端基于 Spring Cloud Alibaba 微服务架构；当前源码形式的前端为 Vue 3 + Vite H5，仓库同时保留微信小程序编译产物。
 
 ## 项目简介
 
@@ -41,16 +41,17 @@
 | 支付 | 微信支付 V3 · 微信小程序登录 |
 | 中间件 | Seata（分布式事务）· Sentinel（流控）· XXL-JOB（定时任务）· Canal（MySQL binlog 同步） |
 | API 文档 | Knife4j 4.1.0 |
-| 前端 | uni-app · Pinia · Grace6（微信小程序） |
+| 前端 | Vue 3 · Vite · Pinia · Vant 4（H5）；uni-app 编译产物（微信小程序） |
 
 ## 系统架构
 
 ```
-                     ┌────────────────────┐
-   微信小程序  ──────▶│  server-gateway      │   Spring Cloud Gateway（8500）
-   (uni-app)         │  统一鉴权 · 路由转发   │
-                     └─────────┬──────────┘
-                               │ lb:// 负载均衡
+           H5（Vue 3） ─────────┐
+                                 │
+           微信小程序（uni-app） ──▶  server-gateway  ──▶ Spring Cloud Gateway（8500）
+                                 │  统一鉴权 · 路由转发
+                                 └─────────┬──────────┘
+                                           │ lb:// 负载均衡
        ┌───────────┬───────────┼───────────┬───────────┐
        ▼           ▼           ▼           ▼           ▼
  service-album service-user service-order service-payment service-account
@@ -58,8 +59,8 @@
    专辑/声音    用户/VIP/     订单/下单    微信支付     账户/余额/充值
    分类/上传    听书进度
        ▼           ▼           ▼
- service-search service-comment service-live
- (8502) ES     (8508) MongoDB  (8507) 直播(骨架)
+ service-search service-comment
+ (8502) ES     (8508) MongoDB
        │            │
        ▼            ▼
  service-dispatch(8509) service-cdc(独立 Boot2.3.6)  service-system(8510, 仅Feign)
@@ -77,7 +78,6 @@
 | service-order | 8504 | tingshu_order |
 | service-account | 8505 | tingshu_account |
 | service-payment | 8506 | tingshu_payment |
-| service-live | 8507 | tingshu_live |
 | service-comment | 8508 | MongoDB |
 | service-dispatch | 8509 | tingshu_dispatch |
 | service-system | 8510 | tingshu_system |
@@ -86,7 +86,8 @@
 
 ```
 tingshu-parent
-├── mp-weixin               # 前端微信小程序（uni-app 编译产物，微信开发者工具直接打开本目录）
+├── tingshu-web             # 当前源码形式的 Vue 3 + Vite + Pinia H5 前端
+├── mp-weixin               # 历史微信小程序 uni-app 编译产物（微信开发者工具直接打开本目录）
 ├── common                  # 通用模块
 │   ├── common-util         # Result 统一响应、ResultCodeEnum、AuthContextHolder、traceId 工具等
 │   ├── common-log          # @Log 操作日志注解 + AOP
@@ -97,6 +98,12 @@ tingshu-parent
 ├── service-client          # OpenFeign 客户端（每个接口配 *DegradeFeignClient 降级）
 └── server-gateway          # 网关（路由、统一登录鉴权、traceId 透传）
 ```
+
+### 前端说明
+
+- `tingshu-web/` 是可继续开发的 H5 前端，入口为 `src/main.js`，路由位于 `src/router/index.js`
+- 前端通过 Vite 开发服务器运行，并以环境/配置中的网关地址访问后端
+- `mp-weixin/` 是已编译的小程序产物；项目不再以该目录中的源码格式作为当前开发入口
 
 ## 核心设计与亮点
 
@@ -162,11 +169,28 @@ mvn -pl server-gateway spring-boot:run
 每个模块也可直接运行其 `*Application.java`（如 `ServiceAlbumApplication`）。
 **注意：** 服务启动依赖 Nacos 与各中间件在线。
 
+### H5 前端
+
+```bash
+cd tingshu-web
+npm install
+npm run dev
+
+# 生产构建
+npm run build
+
+# 预览构建产物
+npm run preview
+```
+
+开发前端的后端地址在 `tingshu-web/src/config/confjg.js` 中配置。
+
 ### API 文档
 
 服务启动后访问 Knife4j：`http://localhost:{port}/doc.html`
 
 ## 其它
 
-- 前端小程序位于本仓库 `mp-weixin/` 目录（uni-app 编译产物，源码已遗失）；微信开发者工具直接打开 `mp-weixin` 目录运行
+- 当前 H5 前端位于 `tingshu-web/`（Vue 3 + Vite + Pinia + Vant）
+- 历史微信小程序编译产物位于 `mp-weixin/`（uni-app 编译产物，源码已遗失）
 - 项目说明与架构约定见根目录 `CLAUDE.md`

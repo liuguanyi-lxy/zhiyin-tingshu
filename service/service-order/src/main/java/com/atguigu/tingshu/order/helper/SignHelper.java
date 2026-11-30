@@ -2,17 +2,20 @@ package com.atguigu.tingshu.order.helper;
 
 import com.atguigu.tingshu.common.execption.GuiguException;
 import com.atguigu.tingshu.common.result.ResultCodeEnum;
-import com.atguigu.tingshu.common.util.MD5;
 import io.swagger.v3.oas.annotations.media.Schema;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.util.StringUtils;
 
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
+import java.security.MessageDigest;
 import java.util.Date;
+import java.util.HexFormat;
 import java.util.Map;
 import java.util.TreeMap;
 
-@Slf4j
-@Schema(description="签名工具类,校验传入的map中的明文数据和生成明文数据加密后的签名")
+@Schema(description="使用 HMAC-SHA-256 对订单数据签名并验签")
 public class SignHelper {
 
     /**
@@ -21,7 +24,7 @@ public class SignHelper {
      * 避免使用任何仓库内可预测的默认密钥。
      */
     public static final int MIN_SIGN_KEY_LENGTH = 32;
-    private static String signKey = "";
+    private static volatile String signKey = "";
 
     /** 供配置类注入真实密钥；测试中也可显式设置 */
     public static void setSignKey(String key) {
@@ -42,29 +45,23 @@ public class SignHelper {
         //校验签名时间
         //获取订单信息的时间戳
         Long remoteTimestamp = (Long)parameterMap.get("timestamp");
-        log.info("传入的订单信息的时间戳：" + remoteTimestamp);
         if(StringUtils.isEmpty(remoteTimestamp)){
             throw new GuiguException(ResultCodeEnum.SIGN_ERROR);
         }
         long currentTimestamp = getTimestamp();
         if (Math.abs(currentTimestamp - remoteTimestamp) > 500000) {
-            log.error("签名已过期，服务器当前时间:{}", currentTimestamp);
             throw new GuiguException(ResultCodeEnum.SIGN_OVERDUE);
         }
 
-        //获取传入的加密后的签名
-        String signRemote = (String)parameterMap.get("sign");
-        log.info("传入的加密后的签名：" + signRemote);
-        log.info("传入的订单信息：" + parameterMap);
-        //将传入的明文数据进行加密
-        String signLocal = getSign(parameterMap);
-        log.info("本地加密后的签名：" + signLocal);
-        //传入的签名为null则报错
-        if(StringUtils.isEmpty(signRemote)){
+        Object remoteSignValue = parameterMap.get("sign");
+        if (!(remoteSignValue instanceof String signRemote)
+                || !signRemote.matches("[0-9a-f]{64}")) {
             throw new GuiguException(ResultCodeEnum.SIGN_ERROR);
         }
-        //比较传入的加密后的签名和本地加密后的签名是否一致
-        if(!signRemote.equals(signLocal)){
+        String signLocal = getSign(parameterMap);
+        if (!MessageDigest.isEqual(
+                signRemote.getBytes(StandardCharsets.US_ASCII),
+                signLocal.getBytes(StandardCharsets.US_ASCII))) {
             throw new GuiguException(ResultCodeEnum.SIGN_ERROR);
         }
     }
@@ -78,24 +75,34 @@ public class SignHelper {
         if (!StringUtils.hasText(signKey) || signKey.length() < MIN_SIGN_KEY_LENGTH) {
             throw new IllegalStateException("Order signing key is not configured");
         }
-        //去掉明文数据的sign参数
+        // 签名本身不参与计算。
         if(parameterMap.containsKey("sign")) {
             parameterMap.remove("sign");
         }
 
-        //有序
+        // 对键排序并使用长度前缀编码，避免字段顺序或分隔符歧义。
         TreeMap<String, Object> sorted = new TreeMap<>(parameterMap);
-        StringBuilder str = new StringBuilder();
+        StringBuilder canonical = new StringBuilder();
         for (Map.Entry<String, Object> param : sorted.entrySet()) {
-            //获取键值对中的值
-            str.append(param.getValue()).append("|");
+            appendLengthPrefixed(canonical, param.getKey());
+            Object value = param.getValue();
+            if (value == null) {
+                canonical.append("-1:");
+            } else {
+                appendLengthPrefixed(canonical, String.valueOf(value));
+            }
         }
-        //最后连接signKey
-        str.append(signKey);
-        log.info("加密前：" + str.toString());
-        String md5Str = MD5.encrypt(str.toString());//不可逆加密算法
-        log.info("加密后：" + md5Str);
-        return md5Str;
+        try {
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec(signKey.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+            return HexFormat.of().formatHex(mac.doFinal(canonical.toString().getBytes(StandardCharsets.UTF_8)));
+        } catch (GeneralSecurityException e) {
+            throw new IllegalStateException("Unable to generate order signature", e);
+        }
+    }
+
+    private static void appendLengthPrefixed(StringBuilder target, String value) {
+        target.append(value.length()).append(':').append(value);
     }
 
     /**

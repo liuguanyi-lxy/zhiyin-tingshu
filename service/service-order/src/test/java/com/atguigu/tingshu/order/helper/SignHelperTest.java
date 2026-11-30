@@ -9,7 +9,10 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SignHelperTest {
 
@@ -22,9 +25,39 @@ class SignHelperTest {
     @Test
     void acceptsUntamperedOrderData() {
         Map<String, Object> parameters = parameters(System.currentTimeMillis(), "19.90");
-        parameters.put("sign", SignHelper.getSign(new HashMap<>(parameters)));
+        String sign = SignHelper.getSign(new HashMap<>(parameters));
+        assertTrue(sign.matches("[0-9a-f]{64}"));
+        assertFalse(sign.matches("[0-9a-f]{32}"));
+        parameters.put("sign", sign);
 
         assertDoesNotThrow(() -> SignHelper.checkSign(parameters));
+    }
+
+    @Test
+    void rejectsMalformedSignature() {
+        Map<String, Object> parameters = parameters(System.currentTimeMillis(), "19.90");
+        parameters.put("sign", "not-a-valid-signature");
+
+        GuiguException exception = assertThrows(GuiguException.class,
+                () -> SignHelper.checkSign(parameters));
+
+        assertEquals(ResultCodeEnum.SIGN_ERROR.getCode(), exception.getCode());
+    }
+
+    @Test
+    void signatureIsOrderIndependentAndCoversParameterNames() {
+        Map<String, Object> first = parameters(System.currentTimeMillis(), "19.90");
+        Map<String, Object> sameDataDifferentInsertionOrder = new java.util.LinkedHashMap<>();
+        sameDataDifferentInsertionOrder.put("tradeNo", "trade-001");
+        sameDataDifferentInsertionOrder.put("orderAmount", "19.90");
+        sameDataDifferentInsertionOrder.put("timestamp", first.get("timestamp"));
+        Map<String, Object> differentParameterName = new java.util.LinkedHashMap<>();
+        differentParameterName.put("tradeNo", "trade-001");
+        differentParameterName.put("amount", "19.90");
+        differentParameterName.put("timestamp", first.get("timestamp"));
+
+        assertEquals(SignHelper.getSign(first), SignHelper.getSign(sameDataDifferentInsertionOrder));
+        assertNotEquals(SignHelper.getSign(first), SignHelper.getSign(differentParameterName));
     }
 
     @Test

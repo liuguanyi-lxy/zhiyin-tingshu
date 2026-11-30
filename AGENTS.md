@@ -4,7 +4,9 @@ This file provides guidance to Codex (Codex.ai/code) when working with code in t
 
 ## 项目概述
 
-知音听书听书平台后端，Spring Cloud 微服务项目，Maven 多模块聚合工程（`tingshu-parent` 为父 pom）。前端为微信小程序 uni-app（编译产物），位于本仓库 `mp-weixin/` 目录。
+知音听书听书平台，包含 Spring Cloud 后端、Vue 3 H5 前端和保留的微信小程序编译产物。
+后端是 Maven 多模块聚合工程（根 `pom.xml` 为父 pom）；当前可继续开发的前端源码位于 `tingshu-web/`，
+历史微信小程序 uni-app 编译产物位于 `mp-weixin/`。
 
 ## 技术栈
 
@@ -27,12 +29,21 @@ mvn -pl service/service-album spring-boot:run
 mvn -pl server-gateway spring-boot:run
 ```
 
+```bash
+# 启动 H5 前端（在仓库根目录）
+cd tingshu-web
+npm install
+npm run dev
+```
+
 每个模块也可直接运行其 `*Application.java`（如 `ServiceAlbumApplication`）。注意：服务启动依赖 Nacos 注册中心与各中间件在线。
 
 ## 模块结构
 
 ```
 tingshu-parent
+├── tingshu-web            # Vue 3 + Vite + Pinia + Vant H5 前端源码
+├── mp-weixin              # 微信小程序编译产物（历史产物，不作为源码入口）
 ├── common
 │   ├── common-util        # Result 统一响应、ResultCodeEnum、MD5、PinYinUtils、AuthContextHolder 等工具
 │   ├── common-log         # @Log 操作日志注解 + LogAspect
@@ -55,7 +66,6 @@ tingshu-parent
 | service-order | 8504 | tingshu_order |
 | service-account | 8505 | tingshu_account |
 | service-payment | 8506 | tingshu_payment |
-| service-live | 8507 | tingshu_live |
 | service-comment | 8508 | 无（MongoDB） |
 | service-dispatch | 8509 | tingshu_dispatch |
 | service-system | 8510 | tingshu_system |
@@ -123,7 +133,7 @@ tingshu-parent
 - MyBatis-Plus 通过 `MyMetaObjectHandler` 自动填充 `createTime`/`updateTime`，分页用 `Page`。
 
 ### 网关
-- 路由规则在 Nacos `server-gateway-dev.yaml`：按 `Path=/*/album/**` 等前缀把请求转发到对应 `lb://` 服务；`lb:ws://` 处理直播 WebSocket。
+- 路由规则在 Nacos `server-gateway-dev.yaml`：按 `Path=/*/album/**` 等前缀把请求转发到对应 `lb://` 服务。
 - `AuthGlobalFilter` **已实现统一登录鉴权**（默认全拦 + 白名单）：20 条 Ant 风格白名单路径直接放行，其余路径校验请求头 `token` 在 Redis 中是否存在（登录 token 的 key 是**裸 token 字符串**，无前缀），不存在则返回 HTTP 200 + body `{"code":208}`（前端 `request.js` 依赖 `statusCode==200 && code==208` 触发重新登录）。与各服务 `@LoginVerification` 构成双层防护。
 - 白名单中专辑详情路径用 `/api/search/albumInfo/{albumId:[0-9]+}` 正则限定为数字 ID，避免误放行 `batchUpperAlbum`、`updateLatelyAlbumRanking` 等单词路径。
 

@@ -4,10 +4,3 @@
     height: 150rpx;
     border-radius: 150rpx;
 }
-.gui-creation-live.data-v-2f1ef635 {
-    height: 80rpx;
-    bottom: -20rpx;
-    left: 50rpx;
-    border-radius: 20rpx;
-    width: 650rpx;
-}

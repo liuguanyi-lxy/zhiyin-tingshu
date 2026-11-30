@@ -48,7 +48,7 @@
   "cards": [
     { "dot": "cyan", "title": "主路径：余额购买", "items": ["小程序下单 → 网关校验 token 并透传 traceId", "order 取定价生成订单明细 + 签名，submitOrder 校验签名 + Lua 防重", "account 原子 SQL 扣款，user 按订单号幂等发放权益"] },
     { "dot": "emerald", "title": "信任边界", "items": ["公网侧只有小程序，一律不可信", "网关是唯一鉴权入口：非白名单必须带有效 token", "内部服务网走 Feign 直连不过网关；数据层仅内网可达"] },
-    { "dot": "amber", "title": "图中未展开的部分", "items": ["service-search :8502（ES 检索/排行/联想）· service-dispatch :8509（XXL-JOB）", "service-cdc（Canal 监听 binlog 失效缓存）", "service-comment :8508（MongoDB）· service-live :8507"] },
+    { "dot": "amber", "title": "图中未展开的部分", "items": ["service-search :8502（ES 检索/排行/联想）· service-dispatch :8509（XXL-JOB）", "service-cdc（Canal 监听 binlog 失效缓存）", "service-comment :8508（MongoDB）"] },
     { "dot": "rose", "title": "韧性与一致性", "items": ["扣款用条件更新原子 SQL 避免并发超扣；签名 + Lua 防重复提交", "延迟队列 30 分钟未支付自动取消订单", "支付成功事件经 MQ 异步驱动订单/账户/权益；日志按 traceId 串全链路"] }
   ]
 }

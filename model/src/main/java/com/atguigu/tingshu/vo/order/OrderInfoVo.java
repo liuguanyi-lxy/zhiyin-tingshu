@@ -70,6 +70,6 @@ public class OrderInfoVo {
 
     @Schema(description = "时间戳", required = true)
     private Long timestamp;
-    @Schema(description = "签名，该对象被MD5加密后的字符串，作为暗文数据传输，用于接收端判断明文数据是否被篡改", required = true)
+    @Schema(description = "订单数据的 HMAC-SHA-256 签名，用于接收端校验数据是否被篡改", required = true)
     private String sign;
 }
