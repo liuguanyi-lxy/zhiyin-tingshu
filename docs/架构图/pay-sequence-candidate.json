@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "知音听书 · 下单支付时序",
+    "locale": "zh-CN",
+    "output": ".archify/sequence-tingshu-pay-20261123-213900/tingshu-pay-sequence.html",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    { "id": "miniapp", "type": "frontend", "label": "小程序", "sublabel": "uni-app" },
+    { "id": "gateway", "type": "backend", "label": "server-gateway", "sublabel": ":8500" },
+    { "id": "order", "type": "backend", "label": "service-order", "sublabel": ":8504" },
+    { "id": "album", "type": "backend", "label": "service-album", "sublabel": ":8501" },
+    { "id": "user", "type": "backend", "label": "service-user", "sublabel": ":8503" },
+    { "id": "account", "type": "backend", "label": "service-account", "sublabel": ":8505" },
+    { "id": "payment", "type": "backend", "label": "service-payment", "sublabel": ":8506" },
+    { "id": "wxpay", "type": "external", "label": "微信支付", "sublabel": "JSAPI" },
+    { "id": "mq", "type": "messagebus", "label": "RabbitMQ", "sublabel": "支付成功队列" }
+  ],
+  "segments": [
+    { "from": 150, "to": 420, "label": "① 下单与校验" },
+    { "from": 430, "to": 552, "label": "② 拉起支付" },
+    { "from": 560, "to": 780, "label": "③ 回调与异步" }
+  ],
+  "messages": [
+    { "id": "m1", "from": "miniapp", "to": "gateway", "y": 160, "label": "POST submitOrder", "variant": "emphasis" },
+    { "id": "m2", "from": "gateway", "to": "order", "y": 188, "label": "转发请求", "variant": "default" },
+    { "id": "m3", "from": "order", "to": "album", "y": 216, "label": "Feign 校验声音", "variant": "default" },
+    { "id": "m4", "from": "album", "to": "order", "y": 244, "label": "可买 + 价格", "variant": "return" },
+    { "id": "m5", "from": "order", "to": "user", "y": 272, "label": "Feign 查 VIP", "variant": "default" },
+    { "id": "m6", "from": "user", "to": "order", "y": 300, "label": "非会员需付费", "variant": "return" },
+    { "id": "m7", "from": "order", "to": "account", "y": 328, "label": "Feign 试扣余额", "variant": "default" },
+    { "id": "m8", "from": "account", "to": "order", "y": 356, "label": "余额不足转微信", "variant": "return" },
+    { "id": "m9", "from": "order", "to": "mq", "y": 384, "label": "延迟消息 30min", "variant": "dashed" },
+    { "id": "m10", "from": "order", "to": "miniapp", "y": 412, "label": "订单号，待支付", "variant": "return" },
+    { "id": "m11", "from": "miniapp", "to": "gateway", "y": 444, "label": "POST createJsapi", "variant": "emphasis" },
+    { "id": "m12", "from": "gateway", "to": "payment", "y": 472, "label": "转发请求", "variant": "default" },
+    { "id": "m13", "from": "payment", "to": "wxpay", "y": 500, "label": "统一下单", "variant": "default" },
+    { "id": "m14", "from": "wxpay", "to": "payment", "y": 528, "label": "prepay_id", "variant": "return" },
+    { "id": "m15", "from": "payment", "to": "miniapp", "y": 556, "label": "支付参数", "variant": "return" },
+    { "id": "m16", "from": "miniapp", "to": "wxpay", "y": 588, "label": "requestPayment", "variant": "emphasis" },
+    { "id": "m17", "from": "wxpay", "to": "payment", "y": 616, "label": "支付回调", "variant": "dashed" },
+    { "id": "m18", "from": "payment", "to": "mq", "y": 644, "label": "支付成功消息", "variant": "dashed" },
+    { "id": "m19", "from": "mq", "to": "order", "y": 672, "label": "改订单状态", "variant": "dashed" },
+    { "id": "m20", "from": "mq", "to": "account", "y": 700, "label": "更新余额充值单", "variant": "dashed" },
+    { "id": "m21", "from": "miniapp", "to": "payment", "y": 730, "label": "轮询 queryPayStatus", "variant": "default" },
+    { "id": "m22", "from": "payment", "to": "miniapp", "y": 758, "label": "已支付", "variant": "return" }
+  ],
+  "activations": [
+    { "participant": "miniapp", "from": 155, "to": 765, "type": "frontend" },
+    { "participant": "gateway", "from": 155, "to": 420, "type": "backend" },
+    { "participant": "gateway", "from": 438, "to": 480, "type": "backend" },
+    { "participant": "order", "from": 183, "to": 416, "type": "backend" },
+    { "participant": "order", "from": 666, "to": 680, "type": "backend" },
+    { "participant": "album", "from": 211, "to": 250, "type": "backend" },
+    { "participant": "user", "from": 267, "to": 306, "type": "backend" },
+    { "participant": "account", "from": 323, "to": 362, "type": "backend" },
+    { "participant": "account", "from": 694, "to": 708, "type": "backend" },
+    { "participant": "payment", "from": 468, "to": 536, "type": "backend" },
+    { "participant": "payment", "from": 610, "to": 650, "type": "backend" },
+    { "participant": "payment", "from": 724, "to": 764, "type": "backend" },
+    { "participant": "wxpay", "from": 496, "to": 534, "type": "external" },
+    { "participant": "wxpay", "from": 584, "to": 590, "type": "external" },
+    { "participant": "mq", "from": 380, "to": 392, "type": "messagebus" },
+    { "participant": "mq", "from": 640, "to": 706, "type": "messagebus" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "下单为什么调三次 Feign",
+      "items": [
+        "album：确认声音是否付费、拿真实价格，防止前端传价",
+        "user：查 VIP 是否免单，会员不该扣钱",
+        "account：先试扣余额，够就直接扣，不够才走微信支付",
+        "三段校验串行，任一失败直接返回，订单不落库"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "延迟消息取消超时订单",
+      "items": [
+        "下单即发 30 分钟延迟消息，未支付到点自动取消",
+        "比定时扫全表省资源，也不用额外调度",
+        "发送时把消息体写进 Redis 10 分钟，用于发布确认失败的重试",
+        "消费端手动 ack，避免消息丢失"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "为什么回调后走 MQ 而不是直接改库",
+      "items": [
+        "支付服务只管钱，订单和账户状态是别人的数据",
+        "发一条支付成功消息，order 和 account 各自消费自己的那份",
+        "两个消费者互不影响，一个挂了不影响另一个",
+        "跨服务写下单事务由 Seata 兜底，MQ 保证最终一致"
+      ]
+    }
+  ]
+}

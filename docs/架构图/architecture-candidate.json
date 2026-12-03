@@ -1,0 +1,289 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "知音听书 · 微服务架构",
+    "locale": "zh-CN",
+    "output": ".archify/architecture-tingshu-20261123-211949/tingshu-architecture.html",
+    "quality_profile": "showcase"
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "miniapp",
+      "type": "frontend",
+      "label": "微信小程序",
+      "sublabel": "C 端 · uni-app"
+    },
+    {
+      "id": "admin",
+      "type": "frontend",
+      "label": "运营后台",
+      "sublabel": "B 端 · Web"
+    },
+    {
+      "id": "nginx",
+      "type": "cloud",
+      "label": "Nginx",
+      "sublabel": "域名 + HTTPS"
+    },
+    {
+      "id": "gateway",
+      "type": "backend",
+      "label": "server-gateway",
+      "sublabel": ":8500 路由 + 鉴权"
+    },
+    {
+      "id": "album",
+      "type": "backend",
+      "label": "service-album",
+      "sublabel": ":8501 专辑声音"
+    },
+    {
+      "id": "search",
+      "type": "backend",
+      "label": "service-search",
+      "sublabel": ":8502 检索"
+    },
+    {
+      "id": "user",
+      "type": "backend",
+      "label": "service-user",
+      "sublabel": ":8503 用户 VIP"
+    },
+    {
+      "id": "order",
+      "type": "backend",
+      "label": "service-order",
+      "sublabel": ":8504 订单"
+    },
+    {
+      "id": "account",
+      "type": "backend",
+      "label": "service-account",
+      "sublabel": ":8505 账户"
+    },
+    {
+      "id": "payment",
+      "type": "backend",
+      "label": "service-payment",
+      "sublabel": ":8506 支付"
+    },
+    {
+      "id": "wechat-pay",
+      "type": "external",
+      "label": "微信支付",
+      "sublabel": "统一下单 + 回调"
+    },
+    {
+      "id": "nacos",
+      "type": "cloud",
+      "label": "Nacos",
+      "sublabel": "注册 + 配置中心"
+    },
+    {
+      "id": "redis",
+      "type": "database",
+      "label": "Redis",
+      "sublabel": "缓存 token 锁"
+    },
+    {
+      "id": "mysql",
+      "type": "database",
+      "label": "MySQL",
+      "sublabel": "核心业务库"
+    },
+    {
+      "id": "es",
+      "type": "database",
+      "label": "Elasticsearch",
+      "sublabel": "检索 + 详情"
+    },
+    {
+      "id": "mq",
+      "type": "messagebus",
+      "label": "RabbitMQ",
+      "sublabel": "异步 延迟消息"
+    },
+    {
+      "id": "canal",
+      "type": "backend",
+      "label": "Canal CDC",
+      "sublabel": "binlog 失效缓存"
+    }
+  ],
+  "connections": [
+    {
+      "id": "c-miniapp",
+      "from": "miniapp",
+      "to": "nginx",
+      "label": "HTTPS / WSS",
+      "variant": "emphasis"
+    },
+    {
+      "id": "c-admin",
+      "from": "admin",
+      "to": "nginx",
+      "label": "HTTPS"
+    },
+    {
+      "id": "c-nginx",
+      "from": "nginx",
+      "to": "gateway",
+      "label": "转发"
+    },
+    {
+      "id": "c-album",
+      "from": "gateway",
+      "to": "album",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "c-search",
+      "from": "gateway",
+      "to": "search",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "c-user",
+      "from": "gateway",
+      "to": "user",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "c-order",
+      "from": "gateway",
+      "to": "order",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "c-account",
+      "from": "gateway",
+      "to": "account",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "c-payment",
+      "from": "gateway",
+      "to": "payment",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "c-token",
+      "from": "gateway",
+      "to": "redis",
+      "label": "token 校验",
+      "variant": "security",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "c-nacos",
+      "from": "gateway",
+      "to": "nacos",
+      "label": "拉取路由",
+      "variant": "dashed",
+      "fromSide": "top",
+      "toSide": "bottom"
+    },
+    {
+      "id": "c-album-db",
+      "from": "album",
+      "to": "mysql",
+      "label": "读写"
+    },
+    {
+      "id": "c-search-es",
+      "from": "search",
+      "to": "es",
+      "label": "索引"
+    },
+    {
+      "id": "c-user-db",
+      "from": "user",
+      "to": "mysql"
+    },
+    {
+      "id": "c-order-db",
+      "from": "order",
+      "to": "mysql"
+    },
+    {
+      "id": "c-account-db",
+      "from": "account",
+      "to": "mysql"
+    },
+    {
+      "id": "c-payment-mq",
+      "from": "payment",
+      "to": "mq",
+      "label": "支付成功",
+      "variant": "dashed"
+    },
+    {
+      "id": "c-wechat",
+      "from": "payment",
+      "to": "wechat-pay",
+      "label": "统一下单",
+      "variant": "emphasis"
+    },
+    {
+      "id": "c-mq-order",
+      "from": "mq",
+      "to": "order",
+      "label": "改订单状态",
+      "variant": "dashed"
+    },
+    {
+      "id": "c-mq-account",
+      "from": "mq",
+      "to": "account",
+      "label": "更新余额",
+      "variant": "dashed"
+    },
+    {
+      "id": "c-canal",
+      "from": "canal",
+      "to": "redis",
+      "label": "失效缓存",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "入口与双层鉴权",
+      "items": [
+        "网关默认全拦，20 条白名单放行；路由用 /*/album/** 通配，B 端复用同一套",
+        "token 查 Redis，失败返回 200 + code 208；@LoginVerification 切面二次校验，userId 进 ThreadLocal",
+        "另有 service-live（WebSocket 直播）、service-comment（评论）、service-dispatch（XXL-JOB）、service-system（后台日志）四个服务同构接入"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "读写分离",
+      "items": [
+        "专辑检索与详情走 Elasticsearch，MySQL 只扛写",
+        "听书进度高频低价值，落 MongoDB；评论也在 MongoDB",
+        "跨服务调用走 OpenFeign，接口都在 service-client，配 *DegradeFeignClient 降级，token 头自动透传"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "异步与一致性",
+      "items": [
+        "支付成功发 MQ 解耦订单与账户，延迟消息取消超时未付订单",
+        "Canal 伪装成 MySQL 从库监听 binlog，数据一改自动删 Redis 缓存",
+        "跨服务写下单事务走 Seata，限流熔断交给 Sentinel"
+      ]
+    }
+  ]
+}

@@ -33,7 +33,7 @@ public final class TraceContextUtil {
         return UUID.randomUUID().toString().replace("-", "");
     }
 
-    /**
+    /**Diagnostic
      * 获取当前线程 MDC 中的 traceId，没有则返回 null
      */
     public static String getTraceId() {

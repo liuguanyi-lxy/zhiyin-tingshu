@@ -3,7 +3,6 @@ package com.atguigu.tingshu.user.api;
 import cn.binarywang.wx.miniapp.api.WxMaService;
 import cn.binarywang.wx.miniapp.bean.WxMaJscode2SessionResult;
 import com.atguigu.tingshu.common.login.LoginVerification;
-import com.atguigu.tingshu.common.util.MD5;
 import com.atguigu.tingshu.common.rabbit.constant.MqConst;
 import com.atguigu.tingshu.common.rabbit.service.RabbitService;
 import com.atguigu.tingshu.common.result.Result;
@@ -254,7 +253,7 @@ public class WxLoginApiController {
         }
         UserInfo userInfo = new UserInfo();
         userInfo.setPhone(phone);
-        userInfo.setPassword(MD5.encrypt(password));
+        userInfo.setPassword(PasswordHashUtil.encode(password));
         // wx_open_id 为 NOT NULL + 唯一索引且默认空串，H5 账户没有微信身份。
         // 用保留前缀写入稳定占位值，避免第二个 H5 账户撞空串唯一键；
         // 微信登录只按真实 openid 查询，不会命中此前缀。
